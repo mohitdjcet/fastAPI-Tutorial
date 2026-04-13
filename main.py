@@ -1,26 +1,24 @@
-from fastapi import FastAPI,Request
-import time
+import sqlite3
+from fastapi import FastAPI
 
 app = FastAPI()
 
-@app.middleware("http")
-async def log_middleware(request:Request,call_next):
-    start_time = time.time()
+conn = sqlite3.connect("test.db",check_same_thread=False)
 
-    responce = await call_next(request)
+cursor = conn.cursor()
 
-    process_time = time.time()-start_time
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS todos (
+        id INTEGER PRIMERY KEY,
+        title TEXT,
+        completed TEXT
+    )
+""")
 
-    print(f"Path:{request.url.path} | Time:{process_time}")
+conn.commit()
 
-    return responce
-
-# @app.middleware("http")
-# async def my_middleware(request:Request,call_next):
-#     print("Request Received")
-
-#     response = await call_next(request)
-
-#     print("Responce Sent")
-
-#     return response
+@app.get("/")
+def home():
+    return{
+        "message": "SQLite Connected fine"
+    }
