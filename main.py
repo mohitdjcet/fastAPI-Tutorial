@@ -52,3 +52,21 @@ def create_todo(title:str,db: Session = Depends(get_db)):
         "message":"Todo Created",
         "data":todo
     }
+
+# Reas All Data
+@app.get("/todos")
+def get_todos(db:Session = Depends(get_db)):
+    todos = db.query(Todo).all()
+
+    return{
+        "Total":len(todos),
+        "data": todos
+    }
+
+@app.get("/todos/{todo_id}")
+def get_todo(todo_id= int, db: Session = Depends(get_db)):
+    todo = db.query(Todo).filter(Todo.id == todo_id).first()
+
+    if not todo:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    return todo
