@@ -1,20 +1,26 @@
-from sqlalchemy import create_engine,Column,Integer,String
-from sqlalchemy.orm import sessionmaker, declarative_base,Session
-from fastapi import FastAPI,Depends
+from fastapi import FastAPI, Depends, HTTPException
+from sqlalchemy import create_engine, Column, Integer, String
+from sqlalchemy.orm import sessionmaker, declarative_base, Session
 
 app = FastAPI()
 
+# Database URL
 DATABASE_URL = "sqlite:///./test.db"
 
+# Engine create (DB connection)
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread":False}
+    connect_args={"check_same_thread": False}
 )
 
-sessionLocal = sessionmaker(bind=engine)
+# Session (DB operations ke liye)
+SessionLocal = sessionmaker(bind=engine)
 
+# Base (model ke liye)
 Base = declarative_base()
 
+
+# Table (Model)
 class Todo(Base):
     __tablename__ = "todos"
 
@@ -22,17 +28,27 @@ class Todo(Base):
     title = Column(String)
     completed = Column(String)
 
+
+# Table create
 Base.metadata.create_all(bind=engine)
 
+
+# Dependency (DB session provide karega)
 def get_db():
-    db = sessionLocal()
+    db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
 
-@app.get("/")
-def home(db: Session = Depends(get_db)):
+#Create API
+@app.post("/todos")
+def create_todo(title:str,db: Session = Depends(get_db)):
+    todo = Todo(title=title,completed="False")
+    db.add(todo)
+    db.commit()
+    db.refresh(todo)
     return{
-        "message":"DB connected fine"
+        "message":"Todo Created",
+        "data":todo
     }
